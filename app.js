@@ -417,15 +417,24 @@ if (typeof document !== "undefined"){
         fallback.textContent = t.noGl;
         caption.textContent = results.length ? t.cap(results.length, results.filter(r=>r.status!=="normal").length) : t.empty;
       };
+      const inp = document.getElementById("reportInput");
+      if (inp && inp.value.trim()) document.getElementById("analyseBtn").click();
       return;
     }
 
     const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, 2, 0.1, 100);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c9a8, 0.95));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.55);
-    sun.position.set(4, 8, 6); scene.add(sun);
+    scene.fog = new THREE.Fog(0xf3ead8, 18, 34);
+    const camera = new THREE.PerspectiveCamera(40, 2, 0.1, 100);
+    scene.add(new THREE.HemisphereLight(0xfff6e6, 0x9db8a4, 0.9));
+    const sun = new THREE.DirectionalLight(0xffe9c4, 0.85);
+    sun.position.set(5, 9, 7); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left=-12; sun.shadow.camera.right=12; sun.shadow.camera.top=12; sun.shadow.camera.bottom=-6;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xbfe0d2, 0.3); fill.position.set(-6,4,5); scene.add(fill);
 
     const BAND_H = 2.6;              // world height of the usual-range band
     const FLOOR_P = -0.75;           // normalised position of the ground
@@ -444,14 +453,17 @@ if (typeof document !== "undefined"){
     function labelSprite(lines){
       const c = document.createElement("canvas"); c.width = 320; c.height = 128;
       const g = c.getContext("2d");
-      g.textAlign = "center"; g.fillStyle = "#1d2b26";
-      g.font = "700 44px 'Segoe UI', system-ui, sans-serif";
+      g.fillStyle = "rgba(255,250,240,0.92)";
+      const r=26; g.beginPath(); g.moveTo(28+r,10); g.arcTo(292,10,292,118,r); g.arcTo(292,118,28,118,r); g.arcTo(28,118,28,10,r); g.arcTo(28,10,292,10,r); g.closePath(); g.fill();
+      g.strokeStyle="rgba(11,93,78,0.28)"; g.lineWidth=3; g.stroke();
+      g.textAlign = "center"; g.fillStyle = "#17332c";
+      g.font = "800 44px 'Segoe UI', system-ui, sans-serif";
       g.fillText(lines[0], 160, 50);
-      g.font = "600 36px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = "#5b6b63";
+      g.font = "600 36px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = "#5d6f66";
       g.fillText(lines[1], 160, 100);
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false}));
-      sp.scale.set(1.9, 0.76, 1);
+      sp.scale.set(1.08, 0.43, 1);
       return sp;
     }
 
@@ -467,8 +479,11 @@ if (typeof document !== "undefined"){
       const n = results.length;
       const spacing = 1.15, width = Math.max(0, (n - 1) * spacing);
 
-      const grid = new THREE.GridHelper(Math.max(10, width + 4), Math.max(10, n + 3), 0xb9cabd, 0xd9e2d2);
-      grid.position.y = 0; grid.material.transparent = true; grid.material.opacity = 0.55;
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(Math.max(7, width*0.72+3), 48),
+        new THREE.MeshStandardMaterial({color:0xf7edd6, roughness:1}));
+      floor.rotation.x = -Math.PI/2; floor.position.y = -0.02; floor.receiveShadow = true; group.add(floor);
+      const grid = new THREE.GridHelper(Math.max(10, width + 4), Math.max(10, n + 3), 0x9db8a4, 0xd8dfc9);
+      grid.position.y = 0; grid.material.transparent = true; grid.material.opacity = 0.4;
       group.add(grid);
 
       results.forEach((r, i)=>{
@@ -478,32 +493,35 @@ if (typeof document !== "undefined"){
 
         // Usual-range band (translucent) + its edges
         const band = new THREE.Mesh(
-          new THREE.BoxGeometry(0.72, BAND_H, 0.72),
-          new THREE.MeshLambertMaterial({color:0x0e6e5c, transparent:true, opacity:0.16, depthWrite:false}));
+          new THREE.CylinderGeometry(0.4, 0.4, BAND_H, 28, 1, true),
+          new THREE.MeshStandardMaterial({color:0x7fae94, transparent:true, opacity:0.22, roughness:0.35, emissive:0x2e6b57, emissiveIntensity:0.35, depthWrite:false, side:THREE.DoubleSide}));
         band.position.set(x, yOf(0) + BAND_H / 2, -0.12);
         group.add(band);
-        const edges = new THREE.LineSegments(
-          new THREE.EdgesGeometry(band.geometry),
-          new THREE.LineBasicMaterial({color:0x0e6e5c, transparent:true, opacity:0.45}));
-        edges.position.copy(band.position); group.add(edges);
+        [yOf(0), yOf(0)+BAND_H].forEach(ry=>{
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.022, 10, 40),
+            new THREE.MeshStandardMaterial({color:0x0b5d4e, emissive:0x0b5d4e, emissiveIntensity:0.45, roughness:0.4}));
+          ring.rotation.x = Math.PI/2; ring.position.set(x, ry, -0.12); group.add(ring);
+        });
 
         // Value bar: top sits exactly at the value's position vs the band
         const h = Math.max(0.1, yOf(p));
         const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.44, 1, 0.44),
-          new THREE.MeshLambertMaterial({color: inRange ? 0x1c7c4d : 0xd99a16}));
+          new THREE.CylinderGeometry(0.21, 0.24, 1, 24),
+          new THREE.MeshStandardMaterial({color: inRange ? 0x14755e : 0xc2603e, roughness:0.38, metalness:0.05, emissive: inRange ? 0x0b3d31 : 0x4a2113, emissiveIntensity:0.35}));
+        bar.castShadow = true;
         bar.position.set(x, 0, 0.18);
         bar.userData.targetH = h;
         group.add(bar); bars.push(bar);
 
         const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.13, 20, 14),
-          new THREE.MeshLambertMaterial({color: inRange ? 0x14532d : 0x9a6206}));
+          new THREE.SphereGeometry(0.21, 24, 18),
+          new THREE.MeshStandardMaterial({color: inRange ? 0x1b8a6b : 0xd1734f, roughness:0.3, emissive: inRange ? 0x0b5d4e : 0xc2603e, emissiveIntensity:0.4}));
+        cap.castShadow = true;
         cap.position.set(x, h, 0.18); cap.userData.targetY = h;
         group.add(cap); bars.push(cap);
 
         const label = labelSprite([r.test.abbr.split(" / ")[0], r.value + " " + r.test.unit]);
-        label.position.set(x, -0.55, 0.5);
+        label.position.set(x, i % 2 ? 0.62 : 0.26, 1.05);
         group.add(label);
       });
 

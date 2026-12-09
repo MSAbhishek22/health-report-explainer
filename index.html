@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Samajh Report — Understand Your Health Report</title>
 <meta name="description" content="Paste a lab report and read every result in plain English or Hindi, with calm flags and questions to ask your doctor. Information only, not a diagnosis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,550&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,7 +17,7 @@
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero"><div class="hero-copy">
     <p class="eyebrow" data-en="Understand Your Health Report" data-hi="Apni Health Report Samjhein">Understand Your Health Report</p>
     <h1 data-en="Your lab report, in words you actually understand."
         data-hi="Aapki lab report, un shabdon mein jo sach mein samajh aayein.">Your lab report, in words you actually understand.</h1>
@@ -26,7 +29,18 @@
       <li data-en="40 common tests understood" data-hi="40 aam test samjhe jaate hain">40 common tests understood</li>
       <li data-en="English + Hindi" data-hi="English + Hindi">English + Hindi</li>
       <li data-en="Nothing leaves your browser" data-hi="Kuch bhi browser se bahar nahi jaata">Nothing leaves your browser</li>
-    </ul>
+    </ul></div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="paper paper-back"></div><div class="paper paper-mid"></div>
+      <div class="paper paper-front">
+        <p class="paper-title">CBC · Lipid profile</p>
+        <div class="range-row"><span>Hb</span><div class="track"><i class="band" style="left:32%;width:42%"></i><b class="dot ok" style="left:52%"></b></div><em>13.2</em></div>
+        <div class="range-row"><span>LDL</span><div class="track"><i class="band" style="left:8%;width:38%"></i><b class="dot flag" style="left:74%"></b></div><em>142</em></div>
+        <div class="range-row"><span>TSH</span><div class="track"><i class="band" style="left:26%;width:46%"></i><b class="dot ok" style="left:44%"></b></div><em>2.1</em></div>
+        <p class="paper-note">Sample values — yours stay in your browser.</p>
+      </div>
+      <div class="hero-badge">40 tests · EN + हिन्दी</div>
+    </div>
   </section>
 
   <section class="panel scene-panel" aria-labelledby="sceneHeading">
