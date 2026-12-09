@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samajh Report — Understand Your Health Report</title>
+<meta name="description" content="Paste a lab report and read every result in plain English or Hindi, with calm flags and questions to ask your doctor. Information only, not a diagnosis.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true">✚</span> Samajh Report</div>
+  <button id="langToggle" type="button" aria-label="Switch language">हिन्दी</button>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" data-en="Understand Your Health Report" data-hi="Apni Health Report Samjhein">Understand Your Health Report</p>
+    <h1 data-en="Your lab report, in words you actually understand."
+        data-hi="Aapki lab report, un shabdon mein jo sach mein samajh aayein.">Your lab report, in words you actually understand.</h1>
+    <p class="lede"
+       data-en="Reports come full of abbreviations — Hb, TSH, LDL. Paste yours below and read what each number means, whether it sits in the usual range, and what to ask your doctor. Calmly, in English or Hindi."
+       data-hi="Report sankshipt shabdon se bhari hoti hai — Hb, TSH, LDL. Apni report neeche chipkayein aur padhein har number ka matlab, woh aam range mein hai ya nahi, aur doctor se kya poochhna hai. Shanti se, English ya Hindi mein.">
+       Reports come full of abbreviations — Hb, TSH, LDL. Paste yours below and read what each number means, whether it sits in the usual range, and what to ask your doctor. Calmly, in English or Hindi.</p>
+    <ul class="proof">
+      <li data-en="40 common tests understood" data-hi="40 aam test samjhe jaate hain">40 common tests understood</li>
+      <li data-en="English + Hindi" data-hi="English + Hindi">English + Hindi</li>
+      <li data-en="Nothing leaves your browser" data-hi="Kuch bhi browser se bahar nahi jaata">Nothing leaves your browser</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="pasteHeading">
+    <h2 id="pasteHeading" data-en="1 · Paste your report" data-hi="1 · Apni report chipkayein">1 · Paste your report</h2>
+    <div class="row samples">
+      <span data-en="No report handy? Try a sample:" data-hi="Report paas nahi hai? Sample dekhein:">No report handy? Try a sample:</span>
+      <button type="button" data-sample="cbcLipid">Sample — CBC + Lipid</button>
+      <button type="button" data-sample="sugarThyroid">Sample — Sugar + Thyroid</button>
+      <button type="button" data-sample="liverKidney">Sample — Liver, Kidney + Vitamins</button>
+    </div>
+    <label class="sr-only" for="reportInput">Lab report text</label>
+    <textarea id="reportInput" rows="9" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="analyseBtn" type="button" class="primary">Explain my report</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+    <p id="statusLine" role="status" aria-live="polite"></p>
+    <p id="ruleLabel" class="note"></p>
+  </section>
+
+  <section aria-labelledby="resultsHeading">
+    <h2 id="resultsHeading" data-en="2 · What each result means" data-hi="2 · Har result ka matlab">2 · What each result means</h2>
+    <div id="results" class="grid"></div>
+  </section>
+
+  <section id="summaryCard" class="panel summary" aria-live="polite"></section>
+  <section id="questions" class="panel"></section>
+
+  <section class="panel" aria-labelledby="aiHeading">
+    <h2 id="aiHeading" data-en="3 · Optional AI explanation" data-hi="3 · Vaikalpik AI vyakhya">3 · Optional AI explanation</h2>
+    <p data-en="If you have your own Gemini API key, paste it here for an AI-written explanation. The key is used only in this page, for this one request — it is never saved or sent anywhere else. Without a key, everything above is rule-based and labelled as such."
+       data-hi="Agar aapke paas apni Gemini API key hai, to AI vyakhya ke liye yahan daalein. Key sirf is page mein, is ek request ke liye istemal hoti hai — kabhi save nahi hoti. Key ke bina upar sab niyam-aadharit hai aur waisa hi likha hai.">
+       If you have your own Gemini API key, paste it here for an AI-written explanation. The key is used only in this page, for this one request — it is never saved or sent anywhere else. Without a key, everything above is rule-based and labelled as such.</p>
+    <div class="row">
+      <label class="sr-only" for="geminiKey">Gemini API key</label>
+      <input id="geminiKey" type="password" autocomplete="off" placeholder="Gemini API key (optional)">
+      <button id="aiBtn" type="button">Explain with Gemini (optional)</button>
+    </div>
+    <div id="aiOutput" aria-live="polite"></div>
+  </section>
+
+  <section class="panel how">
+    <h2 data-en="How this works" data-hi="Ye kaise kaam karta hai">How this works</h2>
+    <ol>
+      <li data-en="We read each line and match it to a known test, including short forms like Hb, SGPT and TLC."
+          data-hi="Hum har line padhkar use pehchane test se milate hain, Hb, SGPT, TLC jaise chhote roop samet.">We read each line and match it to a known test, including short forms like Hb, SGPT and TLC.</li>
+      <li data-en="Each value is compared with the usual adult reference range most labs print."
+          data-hi="Har value ki tulna vayaskon ki us aam range se hoti hai jo zyadatar lab chhapte hain.">Each value is compared with the usual adult reference range most labs print.</li>
+      <li data-en="You get a plain explanation, a calm flag, and questions worth asking your doctor."
+          data-hi="Aapko saral vyakhya, shant sanket, aur doctor se poochhne layak sawaal milte hain.">You get a plain explanation, a calm flag, and questions worth asking your doctor.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p><strong data-en="Important:" data-hi="Zaroori:">Important:</strong>
+  <span data-en="This page gives general information only. It does not diagnose any condition and does not replace your doctor. Reference ranges vary by lab, age, sex and pregnancy. If you feel unwell, seek medical care promptly."
+        data-hi="Ye page sirf aam jaankari deta hai. Ye kisi bimari ka diagnosis nahi karta aur doctor ki jagah nahi leta. Range lab, umar, ling aur garbhavastha ke hisaab se badalti hai. Tabiyat kharab lage to turant ilaaj lein.">
+        This page gives general information only. It does not diagnose any condition and does not replace your doctor. Reference ranges vary by lab, age, sex and pregnancy. If you feel unwell, seek medical care promptly.</span></p>
+  <p class="note" data-en="Sample reports are made up for demonstration and are labelled as samples."
+     data-hi="Sample report sirf dikhane ke liye banayi gayi hain aur unpar sample likha hai.">Sample reports are made up for demonstration and are labelled as samples.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
