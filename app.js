@@ -293,6 +293,7 @@ if (typeof document !== "undefined"){
     $("ruleLabel").textContent = t.ruleLabel;
     document.querySelectorAll("[data-en]").forEach(el=>{ el.textContent = lang==="hi" ? el.dataset.hi : el.dataset.en; });
 
+    if (typeof window !== "undefined" && window.updateRangeScene) window.updateRangeScene(lastResults, lang);
     if (!lastResults.length){
       resultsEl.innerHTML = ""; summaryEl.innerHTML = ""; questionsEl.innerHTML = "";
       statusEl.textContent = input.value.trim() ? t.none : "";
@@ -376,5 +377,206 @@ if (typeof document !== "undefined"){
     }
   });
 
-  render();
+  // Preload a labelled sample so the 3D range landscape and cards show real
+  // (sample) data on the first screen; the user can clear or paste their own.
+  input.value = SAMPLES.cbcLipid.text;
+  analyse();
+}
+
+/* ---------- 3D range landscape (Three.js) ----------
+   Meaningful 3D only: every bar is one parsed test from the current report.
+   Bar height = where the value sits relative to that test's usual range;
+   the translucent band behind each bar IS the usual range. Green = within
+   range, amber = outside. No decorative objects. */
+if (typeof document !== "undefined"){
+  (function(){
+    const canvas = document.getElementById("rangeScene");
+    const caption = document.getElementById("sceneCaption");
+    const fallback = document.getElementById("sceneFallback");
+    if (!canvas) return;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const TXT = {
+      en:{heading:"Your report at a glance",band:"Usual range band",ok:"Within range",
+          flag:"Outside range — discuss with your doctor",
+          cap:(n,f)=>"Each bar is one test from the report below. The pale band is the usual range — a bar ending inside its band is in range; ending below or above it is worth discussing. Showing " + n + " test(s), " + f + " outside the usual range.",
+          empty:"Paste a report or pick a sample — each test will appear here as a bar against its usual range band.",
+          noGl:"The 3D view could not load, but every result is explained in the cards below."},
+      hi:{heading:"Aapki report ek nazar mein",band:"Aam range wala hissa",ok:"Range ke andar",
+          flag:"Range se bahar — doctor se poochhein",
+          cap:(n,f)=>"Har bar neeche wali report ka ek test hai. Halka hissa aam range hai — bar uske andar khatm ho to range mein hai; neeche ya upar khatm ho to doctor se poochhna chahiye. " + n + " test dikh rahe hain, " + f + " aam range se bahar.",
+          empty:"Report chipkayein ya sample chunein — har test yahan apni aam range ke saamne bar ke roop mein dikhega.",
+          noGl:"3D drishya load nahi ho paaya, lekin har result neeche card mein samjhaya gaya hai."}
+    };
+
+    if (typeof THREE === "undefined"){
+      canvas.hidden = true; fallback.hidden = false;
+      window.updateRangeScene = function(results, lang){
+        const t = TXT[lang] || TXT.en;
+        document.getElementById("sceneHeading").textContent = t.heading;
+        fallback.textContent = t.noGl;
+        caption.textContent = results.length ? t.cap(results.length, results.filter(r=>r.status!=="normal").length) : t.empty;
+      };
+      return;
+    }
+
+    const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 2, 0.1, 100);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c9a8, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.55);
+    sun.position.set(4, 8, 6); scene.add(sun);
+
+    const BAND_H = 2.6;              // world height of the usual-range band
+    const FLOOR_P = -0.75;           // normalised position of the ground
+    const yOf = p => (p - FLOOR_P) * BAND_H;
+    let group = null, bars = [], visible = true, animStart = 0, camDist = 14, camY = 4.6, lookY = 2.0;
+
+    function positionOf(r){
+      const {low, high} = r.test;
+      let p;
+      if (low !== null && high !== null) p = (r.value - low) / (high - low);
+      else if (high !== null) p = r.value / high;              // band = 0..high
+      else p = (r.value - low) / (low * 0.5);                  // band = low..1.5*low
+      return Math.max(-0.65, Math.min(1.85, p));
+    }
+
+    function labelSprite(lines){
+      const c = document.createElement("canvas"); c.width = 320; c.height = 128;
+      const g = c.getContext("2d");
+      g.textAlign = "center"; g.fillStyle = "#1d2b26";
+      g.font = "700 44px 'Segoe UI', system-ui, sans-serif";
+      g.fillText(lines[0], 160, 50);
+      g.font = "600 36px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = "#5b6b63";
+      g.fillText(lines[1], 160, 100);
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false}));
+      sp.scale.set(1.9, 0.76, 1);
+      return sp;
+    }
+
+    function build(results){
+      if (group){
+        group.traverse(o=>{
+          if (o.geometry) o.geometry.dispose();
+          if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+        });
+        scene.remove(group);
+      }
+      group = new THREE.Group(); bars = [];
+      const n = results.length;
+      const spacing = 1.15, width = Math.max(0, (n - 1) * spacing);
+
+      const grid = new THREE.GridHelper(Math.max(10, width + 4), Math.max(10, n + 3), 0xb9cabd, 0xd9e2d2);
+      grid.position.y = 0; grid.material.transparent = true; grid.material.opacity = 0.55;
+      group.add(grid);
+
+      results.forEach((r, i)=>{
+        const x = i * spacing - width / 2;
+        const p = positionOf(r);
+        const inRange = r.status === "normal";
+
+        // Usual-range band (translucent) + its edges
+        const band = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, BAND_H, 0.72),
+          new THREE.MeshLambertMaterial({color:0x0e6e5c, transparent:true, opacity:0.16, depthWrite:false}));
+        band.position.set(x, yOf(0) + BAND_H / 2, -0.12);
+        group.add(band);
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(band.geometry),
+          new THREE.LineBasicMaterial({color:0x0e6e5c, transparent:true, opacity:0.45}));
+        edges.position.copy(band.position); group.add(edges);
+
+        // Value bar: top sits exactly at the value's position vs the band
+        const h = Math.max(0.1, yOf(p));
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.44, 1, 0.44),
+          new THREE.MeshLambertMaterial({color: inRange ? 0x1c7c4d : 0xd99a16}));
+        bar.position.set(x, 0, 0.18);
+        bar.userData.targetH = h;
+        group.add(bar); bars.push(bar);
+
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 20, 14),
+          new THREE.MeshLambertMaterial({color: inRange ? 0x14532d : 0x9a6206}));
+        cap.position.set(x, h, 0.18); cap.userData.targetY = h;
+        group.add(cap); bars.push(cap);
+
+        const label = labelSprite([r.test.abbr.split(" / ")[0], r.value + " " + r.test.unit]);
+        label.position.set(x, -0.55, 0.5);
+        group.add(label);
+      });
+
+      scene.add(group);
+      const maxP = results.reduce((m,r)=>Math.max(m, positionOf(r)), 1);
+      camDist = Math.max(8.5, width * 0.62 + 2.2) * (1 + Math.max(0, maxP - 1.15) * 0.55);
+      lookY = 2.0 + Math.max(0, maxP - 1) * 0.9;
+      camY = 3.9 + Math.max(0, n - 10) * 0.1;
+      animStart = performance.now();
+      applyBarScale(reduced ? 1 : 0);
+      resize(); draw(0);
+    }
+
+    function applyBarScale(k){
+      for (const b of bars){
+        if (b.userData.targetH !== undefined){
+          const h = Math.max(0.02, b.userData.targetH * k);
+          b.scale.y = h; b.position.y = h / 2;
+        } else if (b.userData.targetY !== undefined){
+          b.position.y = Math.max(0.1, b.userData.targetY * k);
+        }
+      }
+    }
+
+    function resize(){
+      // Buffer sized from the canvas element itself (never a wrapper).
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+
+    function draw(t){
+      const sway = reduced ? 0 : Math.sin(t / 2600) * 0.9;
+      camera.position.set(sway, camY, camDist);
+      camera.lookAt(0, lookY, 0);
+      renderer.render(scene, camera);
+    }
+
+    let raf = null;
+    function loop(t){
+      raf = null;
+      if (!visible || document.hidden) return;
+      const k = reduced ? 1 : Math.min(1, (t - animStart) / 750);
+      applyBarScale(1 - Math.pow(1 - k, 3));
+      draw(t);
+      if (!reduced) raf = requestAnimationFrame(loop);   // gentle sway; paused off-screen
+    }
+    function kick(){ if (raf === null && visible && !document.hidden) raf = requestAnimationFrame(loop); }
+
+    if ("IntersectionObserver" in window){
+      new IntersectionObserver(es=>{ visible = es[0].isIntersecting; if (visible) kick(); },
+        {threshold:0.05}).observe(canvas);
+    }
+    document.addEventListener("visibilitychange", kick);
+    window.addEventListener("resize", ()=>{ resize(); draw(performance.now()); });
+
+    window.updateRangeScene = function(results, lang){
+      const t = TXT[lang] || TXT.en;
+      document.getElementById("sceneHeading").textContent = t.heading;
+      document.getElementById("legendBand").textContent = t.band;
+      document.getElementById("legendOk").textContent = t.ok;
+      document.getElementById("legendFlag").textContent = t.flag;
+      caption.textContent = results.length
+        ? t.cap(results.length, results.filter(r=>r.status!=="normal").length)
+        : t.empty;
+      canvas.setAttribute("aria-label", caption.textContent);
+      build(results);
+      kick();
+    };
+    // First paint: the UI block preloaded a sample before this scene existed.
+    const inputEl = document.getElementById("reportInput");
+    if (inputEl && inputEl.value.trim()) document.getElementById("analyseBtn").click();
+  })();
 }

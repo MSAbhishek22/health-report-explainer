@@ -59,6 +59,17 @@ button.primary:hover{background:var(--teal-dark)}
 #questions li{margin:8px 0}
 .ai-label{font-weight:700;color:var(--teal-dark)}
 .ai-text{background:#eef7f2;border:1px solid #cfe7db;border-radius:12px;padding:14px 16px}
+.scene-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:linear-gradient(180deg,#eef7f2 0%,#fdf8ec 78%,#f3e9d2 100%)}
+#rangeScene{display:block;width:100%;height:340px}
+#sceneFallback{padding:18px;margin:0}
+.scene-legend{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:12px 0 0;font-size:.9rem;color:var(--muted)}
+.scene-legend li{display:flex;align-items:center;gap:8px}
+.swatch{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid rgba(29,43,38,.25)}
+.swatch-band{background:rgba(14,110,92,.25)}
+.swatch-ok{background:#1c7c4d}
+.swatch-flag{background:#d99a16}
+@media (max-width:640px){#rangeScene{height:280px}}
 .how ol{padding-left:22px}
 .how li{margin:8px 0}
 footer{max-width:1060px;margin:0 auto;padding:10px clamp(16px,5vw,40px) 44px;color:var(--muted)}

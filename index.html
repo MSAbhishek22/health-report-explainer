@@ -29,6 +29,20 @@
     </ul>
   </section>
 
+  <section class="panel scene-panel" aria-labelledby="sceneHeading">
+    <h2 id="sceneHeading">Your report at a glance</h2>
+    <p id="sceneCaption" class="note"></p>
+    <div class="scene-wrap">
+      <canvas id="rangeScene" role="img" aria-label="3D chart: one bar per test against its usual range band"></canvas>
+      <p id="sceneFallback" class="note" hidden></p>
+    </div>
+    <ul class="scene-legend">
+      <li><span class="swatch swatch-band"></span><span id="legendBand">Usual range band</span></li>
+      <li><span class="swatch swatch-ok"></span><span id="legendOk">Within range</span></li>
+      <li><span class="swatch swatch-flag"></span><span id="legendFlag">Outside range — discuss with your doctor</span></li>
+    </ul>
+  </section>
+
   <section class="panel" aria-labelledby="pasteHeading">
     <h2 id="pasteHeading" data-en="1 · Paste your report" data-hi="1 · Apni report chipkayein">1 · Paste your report</h2>
     <div class="row samples">
@@ -90,6 +104,7 @@
      data-hi="Sample report sirf dikhane ke liye banayi gayi hain aur unpar sample likha hai.">Sample reports are made up for demonstration and are labelled as samples.</p>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ Lab reports arrive full of abbreviations — Hb, TSH, LDL, SGPT. Samajh Report l
 - what each test actually measures, with abbreviations expanded,
 - whether the value sits below, inside, or above the usual adult reference range — flagged calmly, never alarmist,
 - unit conversions where they help (mg/dL ↔ mmol/L, ng/mL ↔ nmol/L, and more),
+- a 3D "range landscape" (Three.js) where each parsed test is a bar whose height is the value's position against its usual-range band — green inside the band, amber outside — updating with every report or sample,
 - a printable summary card, and
 - a ready list of **questions to ask your doctor**, generated from the flagged results.
 
@@ -14,7 +15,7 @@ Lab reports arrive full of abbreviations — Hb, TSH, LDL, SGPT. Samajh Report l
 
 ## How to run
 
-No build step, no dependencies.
+No build step. Three.js loads from a CDN for the 3D view; if it cannot load, the page says so and every card still works.
 
 ```bash
 # any static server works, or just open index.html in a browser
